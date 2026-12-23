@@ -119,7 +119,7 @@ def get_acquisition_datetime(path, metadata):
 
 def needs_sbemimage_fix(path, metadata):
     creator = metadata.get('creator', '')
-    if 'SBEMimage' not in creator:
+    if 'SBEMimage' not in creator and 'tifffile' not in creator:
         return False, None
     acquisition_datetime = get_acquisition_datetime(path, metadata)
     version = parse_sbemimage_version(creator)

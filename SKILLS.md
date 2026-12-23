@@ -60,6 +60,11 @@ Follow these when making changes here. They extend the developer notes in
   adding a near-duplicate. Add tests to the existing file for the module under test.
 - Never assert values that depend on real hardware, timing or image content noise (autofocus results, debris
   detection on real images): stub the device or the measurement and assert the code's handling exactly.
+- No microscope is available for testing. Cover a change to the acquisition loop, autofocus or stage moves with a full
+  run on the mock devices: `MockRun` in `tests/test_acquisition.py` runs `run_acquisition()` and records stage moves,
+  autofocus, frames and cuts. Assert on those, include pausing and resuming where relevant, and check that the test
+  fails without the change. Never make a check on real hardware a condition for merging; state what the mocks do not
+  cover (real timing, image quality, vendor APIs).
 - Test on the least data that exercises the change; keep written output in a temporary folder (`tmp_path`).
 
 ## Carrying work across sessions

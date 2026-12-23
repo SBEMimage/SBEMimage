@@ -8,10 +8,10 @@ An example of such a tool is the [napari-isbem](https://github.com/FrancisCrickI
 
 ## Connection
 
--   SBEMimage is the TCP *client*; the external tool must run a TCP *server* at the host and port set in the TCP settings (session configuration `[acq]`: `use_tcp`, `tcp_host`, default `localhost`, and `tcp_port`, default `8888`).
+-   SBEMimage is the TCP *client*; the external tool must run a TCP *server* at the host and port set in the TCP settings (session configuration `[acq]`: `use_tcp`, `tcp_host`, default `localhost`, `tcp_port`, default `8888`, and `tcp_timeout`).
 -   At the start of every slice of an acquisition (the first one included, and after the cut of the previous slice), SBEMimage opens a connection, sends the state as one JSON object, and waits for the reply.
 -   The reply is one JSON object. SBEMimage reads until the connection is closed or a newline (`\n`) is received, so the server must close the connection or end the reply with a newline after sending it.
--   There is no timeout: the acquisition waits until the server replies. If the connection is refused (no server running), the acquisition is paused. Other errors (a connection reset, a reply that is not valid JSON, a command without `args` or `kwargs`) stop the acquisition.
+-   `tcp_timeout` is the time in seconds to wait for the server to accept the connection and to reply. The default `0` is no limit: a server that never replies then blocks the acquisition without an alert. Set it well above the longest time the external tool needs to reply. If the exchange fails (connection refused or reset, timeout, a reply that is not valid JSON, a command that raises an error), the acquisition is paused before the slice is acquired, with a 'TCP remote control error' (and an e-mail alert if e-mail monitoring is active). Commands executed before the failing one remain in effect; those after it are not executed. When the acquisition is resumed, the state is sent again.
 -   The state can be larger than 1024 bytes (it grows with the number of overviews): the server should read until it has a complete JSON object.
 
 ## State sent by SBEMimage
@@ -46,7 +46,7 @@ Response commands must be supplied in the form:
 ]}
 ```
 
-Every command must have all three keys `msg`, `args` and `kwargs`. Commands are executed in the order given, before the slice is acquired. An empty list (`{"commands": []}`) continues the acquisition unchanged.
+Every command must have the key `msg`; `args` and `kwargs` can be left out if empty. An unknown command is logged and ignored. Commands are executed in the order given, before the slice is acquired. An empty list (`{"commands": []}`) continues the acquisition unchanged.
 
 | Command | Arguments | Effect |
 |---|---|---|
@@ -86,7 +86,7 @@ For `ADD ARRAY GRID`:
 -   `roi_center` `[x, y]`: centre of the region of interest relative to `ref_center`, in µm along the image axes.
 -   `size` `[width, height]`: size of the region of interest in µm.
 
-The grid centre in stage coordinates is computed as `convert_d_to_s(roi_center / scale + ref_center)`, and the grid size from `size / scale`, where `scale` is the calibration's `[scale_x, scale_y]`. With a calibrated scale of exactly 1 this is the region of interest as drawn. Other scales offset and resize the region by that factor, and a negative scale (an axis flipped by the calibration, as in the default SEM-stage calibration) mirrors the offset along that axis and gives a negative size: check the grid's position in the Viewport before acquiring.
+The grid centre in stage coordinates is computed as `convert_d_to_s(roi_center + ref_center)`, and `size` is used unchanged, so the grid covers the region of interest as drawn for any stage calibration. Earlier SBEMimage versions also divided `roi_center` and `size` by the calibration scale, which displaced and resized the grid for scales other than 1: external tools must not compensate for this any more.
 
 New grids are not rotated, so they are aligned with the SEM's image axes: the overview and the grids must be acquired with the same scan rotation.
 

@@ -886,12 +886,11 @@ class Acquisition:
             # ======================= TCP Remote Control ===========================
             utils.log_info('CTRL', 'Checking for TCP remote commands.')
             if self.use_tcp:
-                try:
-                    res = self.send_data_tcp()
-                    self.process_tcp_commands(res.get('commands', []))
-                except ConnectionRefusedError:
-                    utils.log_info('CTRL', 'TCP Connection refused. Pausing acquisition.')
+                success, error_msg = self.run_tcp_exchange()
+                if not success:
+                    self.error_state = Error.tcp_remote
                     self.pause_acquisition(1)
+                    self.log('CTRL', f'{error_msg}. Pausing acquisition.', 'error')
                     
             # ===================== End of TCP Remote Control ======================
 
@@ -1175,6 +1174,18 @@ class Acquisition:
         # Send signal to Main Controls that there was an error.
         self.main_controls_trigger.transmit('ERROR PAUSE')
         
+    def run_tcp_exchange(self):
+        """Send the current state to the TCP server and execute the commands in its reply.
+        Return (success, error message).
+        """
+        try:
+            res = self.send_data_tcp()
+            self.process_tcp_commands(res.get('commands', []))
+        except Exception as exc:
+            # The reply is external input: whatever it causes must not end an unattended acquisition
+            return False, f'TCP remote control failed: {type(exc).__name__}: {exc}'
+        return True, ''
+
     def send_data_tcp(self):
         res = self.tcp_remote.send({
             'paused': self.pause_state != 0,
@@ -1190,8 +1201,8 @@ class Acquisition:
         for cmd in commands:
             utils.log_info('CTRL', 'Processing TCP command: ' + str(cmd['msg']))
             msg = cmd['msg']
-            args = cmd['args']
-            kwargs = cmd['kwargs']
+            args = cmd.get('args', [])
+            kwargs = cmd.get('kwargs', {})
             if msg == 'PAUSE':
                 self.pause_acquisition(*args, **kwargs)
             elif msg == 'ACTIVATE ARRAY GRID':
@@ -1224,7 +1235,7 @@ class Acquisition:
                 self.ovm.deactivate_overview(*args, **kwargs)
                 self.main_controls_trigger.transmit('DRAW VP')
             else:
-                utils.log_info('Unknown command')
+                utils.log_warning('CTRL', f'Unknown TCP command ignored: {msg}')
     
     def get_ov_dirs(self):
         overview_dirs = []
@@ -1914,12 +1925,14 @@ class Acquisition:
                         self.autofocus_stig_current_slice[0],
                         (grid_index % self.autofocus.autostig_delay == 0))
 
-                if (
-                    num_active_tiles > 0
-                    and self.pause_state != 1
-                    and self.error_state == Error.none,
-                ):
-
+                if num_active_tiles == 0:
+                    self.log('CTRL', f'{grid_label} has no active tiles, skipped.')
+                    # Count as acquired, so that an interruption in this grid is cleared on resuming
+                    if self.acq_interrupted and self.acq_interrupted_at[0] == grid_index:
+                        self.tiles_acquired = []
+                    if grid_index not in self.grids_acquired:
+                        self.grids_acquired.append(grid_index)
+                elif self.pause_state != 1 and self.error_state == Error.none:
                     if grid_index in self.grids_acquired:
                         self.log(
                             'CTRL',
@@ -2792,7 +2805,9 @@ class Acquisition:
                 'SEM-Array',
                 f'Running SmartSEM AF procedure {af_type} for {grid_label}'
             )
-            autofocus_msg = 'SEM', self.autofocus.run_zeiss_af(do_focus, do_stig)
+            autofocus_msg = 'SEM', self.autofocus.run_sem_af(do_focus, do_stig)
+        else:
+            autofocus_msg = 'CTRL', 'ERROR: Only SEM autofocus is supported in array mode.'
 
         self.log(*autofocus_msg)
         if 'ERROR' in autofocus_msg[1]:
@@ -2938,8 +2953,7 @@ class Acquisition:
                     do_move, grid_index, tile_index)
                 if self.error_state != Error.none or self.pause_state == 1:
                     # Immediately pause and save interruption info
-                    if not self.acq_paused:
-                        self.pause_acquisition(1)
+                    self.pause_acquisition(1)
                     self.set_interruption_point(grid_index, tile_index)
                     break
 
@@ -2974,8 +2988,7 @@ class Acquisition:
             ])
             if self.error_state != Error.none or self.pause_state == 1:
                 # Immediately pause and save interruption info
-                if not self.acq_paused:
-                    self.pause_acquisition(1)
+                self.pause_acquisition(1)
                 self.set_interruption_point(grid_index, 0)
                 break
         AFAS_results = [

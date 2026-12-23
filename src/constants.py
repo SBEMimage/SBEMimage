@@ -19,7 +19,7 @@ import re
 # master branch (for example, '2020.07 R2020-07-28'). For the current version
 # in the dev (development) branch, it must contain the tag 'dev'.
 # Following https://www.python.org/dev/peps/pep-0440/#public-version-identifiers
-VERSION = '2026.10.21'
+VERSION = '2026.12.23'
 
 
 # Default and minimum size of the Viewport canvas.
@@ -165,6 +165,7 @@ class Error(Enum):
     wd_stig_difference = 507
     metadata_server = 508
     autofocus_afss = 509
+    tcp_remote = 510
 
     # Reserved for user-defined errors
     test_case = 601
@@ -241,6 +242,7 @@ Errors = {
     Error.wd_stig_difference: 'WD/STIG difference error',
     Error.metadata_server: 'Metadata server error',
     Error.autofocus_afss: 'Autofocus error (AFSS)',
+    Error.tcp_remote: 'TCP remote control error',
     
     # Reserved for user-defined errors
     Error.test_case: 'Test case error',

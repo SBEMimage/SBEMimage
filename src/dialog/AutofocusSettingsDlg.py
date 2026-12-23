@@ -146,8 +146,8 @@ class AutofocusSettingsDlg(QDialog):
             # make autostig interval work on grids instead of slices
             self.label_autostig_delay_1.setText('Autostig interval (grids) ')
 
-    def switch_afss_mode_combobox(self, state):
-        if state == Qt.Checked:
+    def switch_afss_mode_combobox(self):
+        if self.checkBox_afss_autostig_active.isChecked():
             if self.autofocus.acquisition_running:
                 self.comboBox_afss_mode.setEnabled(False)
             else:

@@ -639,7 +639,7 @@ def focus_points_from_focused_points(focused_points, points_to_focus, verbose=Fa
             2,
             np.mean(focused_points, axis=0)[2],
             axis=1,
-        )
+        ), []
     # first fit
     regression = get_regression(focused_points)
     if verbose:
