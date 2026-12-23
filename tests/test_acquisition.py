@@ -85,3 +85,26 @@ def test_no_grid_acquired_when_paused_or_in_error(acq, pause_state, error_state)
     acq.acquire_all_grids()
     assert acq.imaged == []
     assert autofocused_grids(acq) == []
+
+
+@pytest.mark.parametrize('array_mode', [False, True])
+@pytest.mark.parametrize('pause_state', [None, 2])
+def test_autofocus_error_before_grid_pauses_immediately(acq, monkeypatch, array_mode, pause_state):
+    def fail_autofocus(*args):
+        acq.error_state = Error.autofocus_smartsem
+
+    del acq.do_autofocus_before_grid_acq    # use the real method
+    acq.do_autofocus = fail_autofocus
+    acq.do_autofocus_position = fail_autofocus
+    acq.autofocus.autostig_delay = 1
+    monkeypatch.setattr(GridManager, 'array_mode', array_mode)
+    acq.gm.array_autofocus_points = MagicMock(return_value=[(0, 0)])
+    acq.gm[0].active_tiles = [0, 1]
+    acq.gm[0][3].autofocus_active = True
+    if pause_state:
+        acq.pause_acquisition(pause_state)
+    acq.acquire_all_grids()
+    assert acq.imaged == []
+    assert acq.pause_state == 1
+    assert acq.error_state == Error.autofocus_smartsem
+    assert acq.acq_interrupted and acq.acq_interrupted_at[0] == 0

@@ -2940,8 +2940,7 @@ class Acquisition:
                     do_move, grid_index, tile_index)
                 if self.error_state != Error.none or self.pause_state == 1:
                     # Immediately pause and save interruption info
-                    if not self.acq_paused:
-                        self.pause_acquisition(1)
+                    self.pause_acquisition(1)
                     self.set_interruption_point(grid_index, tile_index)
                     break
 
@@ -2976,8 +2975,7 @@ class Acquisition:
             ])
             if self.error_state != Error.none or self.pause_state == 1:
                 # Immediately pause and save interruption info
-                if not self.acq_paused:
-                    self.pause_acquisition(1)
+                self.pause_acquisition(1)
                 self.set_interruption_point(grid_index, 0)
                 break
         AFAS_results = [
