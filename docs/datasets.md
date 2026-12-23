@@ -51,7 +51,7 @@ same acquisition runs share exactly the same timestamp.
 Each run starts with a session record (‘SESSION’) providing information
 about the current grid setup and acquisition parameters, for example:
 
-`SESSION: {'timestamp': 1609707781, 'eht': 1.5, 'beam_current': 300, 'wd_stig_xy_default': [0.006247757934033871, -0.014188051223754883, 1.0942480564117432], 'slice_thickness': 25, 'grids': ['0000'], 'grid_origins': [[-238.719, -419.024]], 'rotation_angles': [0.0], 'pixel_sizes': [10.0], 'dwell_times': [0.8], 'contrast': 3.0, 'brightness': 7.9, 'email_addresses: ': ['benjamin.titze@fmi.ch', '']}`
+`SESSION: {'timestamp': 1609707781, 'eht': 1.5, 'beam_current': 300, 'wd_stig_xy_default': [0.006247757934033871, -0.014188051223754883, 1.0942480564117432], 'slice_thickness': 25, 'grids': ['0000'], 'grid_origins': [[-238.719, -419.024]], 'rotation_angles': [0.0], 'pixel_sizes': [10.0], 'dwell_times': [0.8], 'contrast': 3.0, 'brightness': 7.9, 'email_addresses: ': ['john.doe@domain.xx', '']}`
 
 For each tile that is acquired, a ‘TILE’ entry is added to the file, for
 example:
