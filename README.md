@@ -53,11 +53,11 @@ For support and discussion, please use the [Image.sc forum](https://forum.image.
 
 *SBEMimage* was originally developed at the Friedrich Miescher Institute in Basel, supported by the Novartis Research Foundation and by the European Research Council (ERC) under the European Union’s Horizon 2020 Research and Innovation Programme (Grant Agreement No. 742576). Other institutes that have substantially contributed to *SBEMimage* development, testing and bug fixing include the Francis Crick Institute, London, UK, and EPFL, Lausanne, Switzerland (CIME/BioEM). See https://github.com/SBEMimage/SBEMimage/graphs/contributors for the list of individual contributors.
 
-Contact benjamin.titze ÄT protonmail.ch if you are interested in contributing to the development of *SBEMimage*. All ongoing development takes place in the ['dev' branch](https://github.com/SBEMimage/SBEMimage/tree/dev). Pull requests to that branch are welcome. For more information, see the section ['For developers'](https://sbemimage.github.io/SBEMimage//development) in the user guide.
+All ongoing development takes place in the ['dev' branch](https://github.com/SBEMimage/SBEMimage/tree/dev). Pull requests to that branch are welcome. For more information, see the section ['For developers'](https://sbemimage.github.io/SBEMimage//development) in the user guide.
 
 ## Feedback and bug reports
 
-Please use GitHub Issues (https://github.com/SBEMimage/SBEMimage/issues) for bug reports. For general feedback or feature suggestions, post to the [Image.sc forum](https://forum.image.sc/) with the tag 'sbemimage', or send an email to benjamin.titze ÄT protonmail.ch.
+Please use GitHub Issues (https://github.com/SBEMimage/SBEMimage/issues) for bug reports. For general feedback or feature suggestions, post to the [Image.sc forum](https://forum.image.sc/) with the tag 'sbemimage'.
 
 ## Publication
 
