@@ -224,7 +224,7 @@ class SEM_SharkSEM(SEM):
             detector_index = matchName.group(1)
         else:
             return False
-        patternIndex: re.Pattern = re.compile('det\.' + detector_index + '\.detector=(\d+)')
+        patternIndex: re.Pattern = re.compile(r'det\.' + detector_index + r'\.detector=(\d+)')
         matchIndex = re.search(patternIndex, detectors)
         if matchIndex:
             detector = int(matchIndex.group(1))

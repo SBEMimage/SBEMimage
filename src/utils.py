@@ -99,14 +99,12 @@ def run_log_thread(thread_function, *args):
     thread.start()
 
 
-logger: logging.Logger
+logger = logging.getLogger("SBEMimage")
 qt_text_handler = QtTextHandler()
 
 
 def logging_init(*message):
-    global logger
     validate_output_path(LOG_FILENAME, is_file=True)
-    logger = logging.getLogger("SBEMimage")
     logger.setLevel(logging.INFO)   # important: anything below this will be filtered irrespective of handler level
     # logging_add_handler(StreamHandler(), level=logging.ERROR)   # filter messages to console log handler
     logging_add_handler(RotatingFileHandler(
