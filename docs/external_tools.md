@@ -86,7 +86,7 @@ For `ADD ARRAY GRID`:
 -   `roi_center` `[x, y]`: centre of the region of interest relative to `ref_center`, in µm along the image axes.
 -   `size` `[width, height]`: size of the region of interest in µm.
 
-The grid centre in stage coordinates is computed as `convert_d_to_s(roi_center / scale + ref_center)`, and the grid size from `size / scale`, where `scale` is the calibration's `[scale_x, scale_y]`. With a calibrated scale of exactly 1 this is the region of interest as drawn. Other scales offset and resize the region by that factor, and a negative scale (an axis flipped by the calibration, as in the default SEM-stage calibration) mirrors the offset along that axis and gives a negative size: check the grid's position in the Viewport before acquiring.
+The grid centre in stage coordinates is computed as `convert_d_to_s(roi_center + ref_center)`, and `size` is used unchanged, so the grid covers the region of interest as drawn for any stage calibration. Earlier SBEMimage versions also divided `roi_center` and `size` by the calibration scale, which displaced and resized the grid for scales other than 1: external tools must not compensate for this any more.
 
 New grids are not rotated, so they are aligned with the SEM's image axes: the overview and the grids must be acquired with the same scan rotation.
 
