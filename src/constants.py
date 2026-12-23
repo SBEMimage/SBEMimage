@@ -165,6 +165,7 @@ class Error(Enum):
     wd_stig_difference = 507
     metadata_server = 508
     autofocus_afss = 509
+    tcp_remote = 510
 
     # Reserved for user-defined errors
     test_case = 601
@@ -241,6 +242,7 @@ Errors = {
     Error.wd_stig_difference: 'WD/STIG difference error',
     Error.metadata_server: 'Metadata server error',
     Error.autofocus_afss: 'Autofocus error (AFSS)',
+    Error.tcp_remote: 'TCP remote control error',
     
     # Reserved for user-defined errors
     Error.test_case: 'Test case error',

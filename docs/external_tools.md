@@ -11,7 +11,7 @@ An example of such a tool is the [napari-isbem](https://github.com/FrancisCrickI
 -   SBEMimage is the TCP *client*; the external tool must run a TCP *server* at the host and port set in the TCP settings (session configuration `[acq]`: `use_tcp`, `tcp_host`, default `localhost`, and `tcp_port`, default `8888`).
 -   At the start of every slice of an acquisition (the first one included, and after the cut of the previous slice), SBEMimage opens a connection, sends the state as one JSON object, and waits for the reply.
 -   The reply is one JSON object. SBEMimage reads until the connection is closed or a newline (`\n`) is received, so the server must close the connection or end the reply with a newline after sending it.
--   There is no timeout: the acquisition waits until the server replies. If the connection is refused (no server running), the acquisition is paused. Other errors (a connection reset, a reply that is not valid JSON, a command without `args` or `kwargs`) stop the acquisition.
+-   There is no timeout: the acquisition waits until the server replies. If the exchange fails (connection refused or reset, a reply that is not valid JSON, a command that raises an error), the acquisition is paused before the slice is acquired, with a 'TCP remote control error' (and an e-mail alert if e-mail monitoring is active). Commands executed before the failing one remain in effect; those after it are not executed. When the acquisition is resumed, the state is sent again.
 -   The state can be larger than 1024 bytes (it grows with the number of overviews): the server should read until it has a complete JSON object.
 
 ## State sent by SBEMimage
@@ -46,7 +46,7 @@ Response commands must be supplied in the form:
 ]}
 ```
 
-Every command must have all three keys `msg`, `args` and `kwargs`. Commands are executed in the order given, before the slice is acquired. An empty list (`{"commands": []}`) continues the acquisition unchanged.
+Every command must have the key `msg`; `args` and `kwargs` can be left out if empty. An unknown command is logged and ignored. Commands are executed in the order given, before the slice is acquired. An empty list (`{"commands": []}`) continues the acquisition unchanged.
 
 | Command | Arguments | Effect |
 |---|---|---|

@@ -1,5 +1,6 @@
 """Tests for Acquisition.py"""
 
+import json
 import pytest
 from unittest.mock import MagicMock
 
@@ -265,3 +266,43 @@ def test_mock_run_array_autofocus_error_pauses(array_run, method):
     assert array_run.acq.pause_state == 1
     assert array_run.moves == [(0, 3)]
     assert array_run.imaged == []
+
+
+@pytest.mark.parametrize('failure', [
+    ConnectionRefusedError(), ConnectionResetError(), json.JSONDecodeError('Expecting value', '', 0),
+    [], {'commands': [{'args': []}]}, {'commands': [{'msg': 'SET OV INTERVAL', 'args': [99, 1]}]}])
+def test_mock_run_tcp_error_pauses_before_slice(mock_run, failure):
+    acq = mock_run.acq
+    acq.use_tcp = True
+    acq.tcp_remote.send.side_effect = [{'commands': []}, failure]
+    acq.run_acquisition()
+    first_slice = mock_run.expected_tiles(0, 0, 1, 2)
+    assert acq.error_state == Error.tcp_remote
+    assert acq.pause_state == 1
+    assert not acq.stack_completed
+    assert mock_run.imaged == first_slice
+    assert mock_run.autofocused == []
+    assert mock_run.cuts == [0]
+    acq.main_controls_trigger.transmit.assert_any_call('ERROR PAUSE')
+
+    # Resuming repeats the exchange and acquires the slice
+    acq.tcp_remote.send.side_effect = [{'commands': []}]
+    acq.run_acquisition()
+    assert acq.error_state == Error.none
+    assert acq.stack_completed
+    assert mock_run.imaged == first_slice + mock_run.expected_tiles(1, 0, 1, 2)
+    assert mock_run.cuts == [0, 1]
+
+
+def test_mock_run_tcp_commands(mock_run):
+    acq = mock_run.acq
+    acq.use_tcp = True
+    acq.tcp_remote.send.side_effect = [
+        {'commands': [{'msg': 'NOT A COMMAND'}, {'msg': 'SET SLICE THICKNESS', 'args': [40]}]},
+        {'commands': [{'msg': 'PAUSE', 'kwargs': {'pause_state': 1}}]}]
+    acq.run_acquisition()
+    assert acq.error_state == Error.none
+    assert acq.slice_thickness == 40
+    assert acq.pause_state == 1
+    assert mock_run.imaged == mock_run.expected_tiles(0, 0, 1, 2)
+    assert mock_run.cuts == [0]
