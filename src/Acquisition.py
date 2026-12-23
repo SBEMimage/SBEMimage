@@ -2794,7 +2794,9 @@ class Acquisition:
                 'SEM-Array',
                 f'Running SmartSEM AF procedure {af_type} for {grid_label}'
             )
-            autofocus_msg = 'SEM', self.autofocus.run_zeiss_af(do_focus, do_stig)
+            autofocus_msg = 'SEM', self.autofocus.run_sem_af(do_focus, do_stig)
+        else:
+            autofocus_msg = 'CTRL', 'ERROR: Only SEM autofocus is supported in array mode.'
 
         self.log(*autofocus_msg)
         if 'ERROR' in autofocus_msg[1]:

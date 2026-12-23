@@ -119,7 +119,7 @@ def test_autofocus_error_before_grid_pauses_immediately(acq, monkeypatch, array_
 class MockRun:
     """Complete acquisition loop on the mock SEM and microtome, recording what the devices are told to do."""
 
-    def __init__(self, base_dir):
+    def __init__(self, base_dir, array_mode=False):
         init_log()
         config, sysconfig = init_read_configs('mock.ini', 'mock.cfg')
         config['acq'].update({'base_dir': str(base_dir), 'mock_type': 'uniform', 'number_slices': '2',
@@ -142,6 +142,12 @@ class MockRun:
             grid.origin_sx_sy = [1000 * grid_index, 0]
             grid.active_tiles = [0, 1, 2]
             grid[3].autofocus_active = True
+        if array_mode:
+            # Each grid is a section, with tile 3 as its autofocus point
+            self.gm.array_data.active = True
+            for grid in self.gm:
+                grid.array_autofocus_points_source = [grid[3].sx_sy - grid.centre_sx_sy]
+        self.sem = sem
         self.acq = Acquisition(config, sysconfig, sem, microtome, self.stage, ovm, self.gm, cs,
                                ImageInspector(config, ovm, self.gm), Autofocus(config, sem, self.gm),
                                MagicMock(), MagicMock(), MagicMock())
@@ -164,6 +170,7 @@ class MockRun:
         microtome.move_stage_to_xy = record_move
         microtome.do_full_cut = lambda: self.cuts.append(self.acq.slice_counter)
         sem.run_autofocus_stig = record_autofocus
+        sem.run_autofocus = record_autofocus
         sem.acquire_frame = record_frame
 
     def tile_at(self, coordinates):
@@ -177,9 +184,13 @@ class MockRun:
 
 
 @pytest.fixture
-def mock_run(tmp_path, qapp, monkeypatch):
+def no_delays(monkeypatch):
     for module in ('Acquisition', 'Autofocus', 'sem.SEM_Mock'):
         monkeypatch.setattr(f'{module}.sleep', lambda seconds: None)
+
+
+@pytest.fixture
+def mock_run(tmp_path, qapp, no_delays):
     return MockRun(tmp_path)
 
 
@@ -216,3 +227,41 @@ def test_mock_run_autofocus_error_with_pause_pending(mock_run):
     assert mock_run.acq.stack_completed
     assert mock_run.imaged == first_slice + mock_run.expected_tiles(1, 0, 1, 2)
     assert mock_run.cuts == [0, 1]
+
+
+@pytest.fixture
+def array_run(tmp_path, qapp, no_delays):
+    run = MockRun(tmp_path, array_mode=True)
+    run.acq.number_slices = 0
+    run.acq.autofocus.autostig_delay = 2
+    return run
+
+
+@pytest.mark.parametrize('focus_tiles', [[3], [3, 0], [3, 0, 1], [3, 0, 1, 2]])
+def test_mock_run_array_autofocus(array_run, focus_tiles):
+    for grid in array_run.gm:
+        grid.array_autofocus_points_source = [grid[tile_index].sx_sy - grid.centre_sx_sy for tile_index in focus_tiles]
+
+    def focus():
+        array_run.sem.set_wd(0.006)
+        return True
+
+    array_run.on_autofocus = focus
+    array_run.acq.run_acquisition()
+    assert array_run.acq.error_state == Error.none
+    # On every second section, the first point also gets autostig, with autofocus before and after it
+    assert array_run.autofocused == [(0, grid_index, tile_index) for grid_index in range(3)
+                                     for tile_index in ([3] if grid_index % 2 == 0 else []) + focus_tiles]
+    assert array_run.imaged == array_run.expected_tiles(0, 0, 1, 2)
+    assert [tile.wd for grid in array_run.gm for tile in grid] == pytest.approx([0.006] * 12)
+
+
+@pytest.mark.parametrize('method', [0, 3])
+def test_mock_run_array_autofocus_error_pauses(array_run, method):
+    array_run.acq.autofocus.method = method     # 0: SEM autofocus fails, 3: MAPFoSt is not supported
+    array_run.on_autofocus = lambda: False
+    array_run.acq.run_acquisition()
+    assert array_run.acq.error_state == Error.autofocus_smartsem
+    assert array_run.acq.pause_state == 1
+    assert array_run.moves == [(0, 3)]
+    assert array_run.imaged == []
