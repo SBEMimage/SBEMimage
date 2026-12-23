@@ -24,11 +24,9 @@ class TCPSettingsDlg(QDialog):
         self.show()
 
     def _on_test_connection(self):
-        try:
-            res = self.acq.send_data_tcp()
-            self.acq.process_tcp_commands(res.get('commands', []))
-        except ConnectionRefusedError:
-            utils.log_info('CTRL', 'TCP Connection refused.')
+        success, error_msg = self.acq.run_tcp_exchange()
+        if not success:
+            utils.log_error('CTRL', error_msg)
 
     def accept(self):
         self.tcp_remote.host = self.lineEdit_host.text()
