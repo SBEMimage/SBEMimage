@@ -59,6 +59,10 @@ All ongoing development takes place in the ['dev' branch](https://github.com/SBE
 
 Please use GitHub Issues (https://github.com/SBEMimage/SBEMimage/issues) for bug reports. For general feedback or feature suggestions, post to the [Image.sc forum](https://forum.image.sc/) with the tag 'sbemimage'.
 
+## Use of AI
+
+*SBEMimage* was designed and originally developed by its human contributors. Since 2026, generative AI coding assistants have also been used to write code, tests and documentation, under the direction of the maintainers. Changes are tested on simulated devices, and not always on a real microscope, so please check a new version on your own system before an unattended acquisition.
+
 ## Publication
 
 Please cite the following paper if you use SBEMimage:
