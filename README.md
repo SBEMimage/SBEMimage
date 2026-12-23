@@ -1,6 +1,7 @@
 # SBEMimage
 
 [![tests](https://github.com/SBEMimage/SBEMimage/actions/workflows/python-app.yml/badge.svg?branch=master&event=push)](https://github.com/SBEMimage/SBEMimage/actions/workflows/python-app.yml)
+[![codecov](https://codecov.io/gh/SBEMimage/SBEMimage/branch/master/graph/badge.svg)](https://codecov.io/gh/SBEMimage/SBEMimage)
 [![Release](https://img.shields.io/github/v/release/SBEMimage/SBEMimage?color=green)](https://github.com/SBEMimage/SBEMimage/releases/latest)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/SBEMimage/SBEMimage/blob/master/LICENSE)
 [![Python 3.10 - 3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org)
