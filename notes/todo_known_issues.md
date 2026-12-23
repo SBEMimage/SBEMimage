@@ -25,10 +25,6 @@ Images store their top-left corner in SEM (d) coordinates (`SEM.get_grab_metadat
 `image_io.create_tiff_metadata`), but the stub overview stores `centre_sx_sy` (stage coordinates, centre) as its
 position (`acq_func.acquire_stub_ov`). TESCAN (`SEM_SharkSEM`) does not write the metadata. See TODO.
 
-### No timeout on the TCP exchange
-SBEMimage waits for the TCP server's reply without a timeout, so a server that accepts the connection but never
-replies blocks the acquisition without an alert. See TODO.
-
 ### Unused TCP server
 `src/RemoteControlTCP.py` (SBEMimage as TCP server) is not referenced anywhere; only `TCPRemote` (client) is used.
 
@@ -51,9 +47,6 @@ ESSENTIAL
       overview with a recognisable feature, a region of interest drawn on it, the tiles acquired) and with the default
       SEM-stage calibration (`scale_x = -1`). Then update the 'Grids from a region of interest' section in
       docs/external_tools.md.
-- [ ] **TCP timeout** - a `tcp_timeout` setting in `[acq]` passed to `socket.settimeout` in `TCPRemote.send`; a
-      timeout then pauses like other TCP errors. External tools may take long to reply (napari-isbem), so choose the
-      default with care.
 
 MINOR
 
