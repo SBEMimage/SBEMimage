@@ -1914,12 +1914,14 @@ class Acquisition:
                         self.autofocus_stig_current_slice[0],
                         (grid_index % self.autofocus.autostig_delay == 0))
 
-                if (
-                    num_active_tiles > 0
-                    and self.pause_state != 1
-                    and self.error_state == Error.none,
-                ):
-
+                if num_active_tiles == 0:
+                    self.log('CTRL', f'{grid_label} has no active tiles, skipped.')
+                    # Count as acquired, so that an interruption in this grid is cleared on resuming
+                    if self.acq_interrupted and self.acq_interrupted_at[0] == grid_index:
+                        self.tiles_acquired = []
+                    if grid_index not in self.grids_acquired:
+                        self.grids_acquired.append(grid_index)
+                elif self.pause_state != 1 and self.error_state == Error.none:
                     if grid_index in self.grids_acquired:
                         self.log(
                             'CTRL',

@@ -1,0 +1,87 @@
+"""Tests for Acquisition.py"""
+
+import pytest
+from unittest.mock import MagicMock
+
+from Acquisition import Acquisition
+from constants import Error
+from CoordinateSystem import CoordinateSystem
+from GridManager import GridManager
+from sem.SEM import SEM
+from test_utils import init_log, init_read_configs
+
+
+@pytest.fixture
+def acq():
+    """Acquisition with three grids of 2 x 2 active tiles; devices and tile acquisition are stubbed."""
+    init_log()
+    config, sysconfig = init_read_configs('mock.ini', 'mock.cfg')
+    cs = CoordinateSystem(config, sysconfig)
+    gm = GridManager(config, SEM(config, sysconfig), cs)
+    while gm.number_grids < 3:
+        gm.add_new_grid()
+    for grid in gm:
+        grid.size = [2, 2]
+        grid.active = True
+        grid.acq_interval, grid.acq_interval_offset = 1, 0
+        grid.activate_all_tiles()
+
+    sem = MagicMock(additional_cycle_time=0, DEFAULT_DELAY=0)
+    autofocus = MagicMock(method=0, tracking_mode=1, afss_active=False)
+    autofocus.current_slice_active.return_value = (True, True)
+    acquisition = Acquisition(config, sysconfig, sem, MagicMock(), MagicMock(), MagicMock(), gm, cs,
+                              MagicMock(), autofocus, MagicMock(), MagicMock(), MagicMock())
+    acquisition.reset_acquisition()
+    acquisition.use_autofocus = True
+    acquisition.tile_grab_durations = []
+    acquisition.tile_inspect_durations = []
+    acquisition.tile_mirror_durations = []
+    acquisition.afss_handle_series = MagicMock()
+    acquisition.do_autofocus_before_grid_acq = MagicMock()
+    acquisition.imaged = []
+
+    def acquire_tile(grid_index, tile_index, *args, **kwargs):
+        acquisition.imaged.append((grid_index, tile_index))
+        acquisition.tiles_acquired.append(tile_index)
+        return None, '', '', True, True, False, False
+
+    acquisition.acquire_tile = acquire_tile
+    return acquisition
+
+
+def tiles_of(acq, *grid_indices):
+    return [(grid_index, tile_index) for grid_index in grid_indices for tile_index in acq.gm[grid_index].active_tiles]
+
+
+def autofocused_grids(acq):
+    return [call.args[0] for call in acq.do_autofocus_before_grid_acq.call_args_list]
+
+
+def test_grid_without_active_tiles_is_skipped(acq):
+    acq.gm[1].deactivate_all_tiles()
+    acq.acquire_all_grids()
+    assert acq.imaged == tiles_of(acq, 0, 2)
+    assert autofocused_grids(acq) == [0, 2]
+
+
+def test_resume_after_interrupted_grid_was_emptied(acq):
+    acq.grids_acquired = [0]
+    acq.tiles_acquired = [0, 1]
+    acq.acq_interrupted = True
+    acq.acq_interrupted_at = [1, 2]
+    acq.gm[1].deactivate_all_tiles()
+    acq.acquire_all_grids()
+    assert acq.imaged == tiles_of(acq, 2)
+    assert autofocused_grids(acq) == [2]
+    assert not acq.acq_interrupted
+    assert acq.tiles_acquired == []
+    assert acq.grids_acquired == []
+
+
+@pytest.mark.parametrize('pause_state, error_state', [(1, Error.none), (None, Error.grab_image)])
+def test_no_grid_acquired_when_paused_or_in_error(acq, pause_state, error_state):
+    acq.pause_state = pause_state
+    acq.error_state = error_state
+    acq.acquire_all_grids()
+    assert acq.imaged == []
+    assert autofocused_grids(acq) == []
