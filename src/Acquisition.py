@@ -886,12 +886,11 @@ class Acquisition:
             # ======================= TCP Remote Control ===========================
             utils.log_info('CTRL', 'Checking for TCP remote commands.')
             if self.use_tcp:
-                try:
-                    res = self.send_data_tcp()
-                    self.process_tcp_commands(res.get('commands', []))
-                except ConnectionRefusedError:
-                    utils.log_info('CTRL', 'TCP Connection refused. Pausing acquisition.')
+                success, error_msg = self.run_tcp_exchange()
+                if not success:
+                    self.error_state = Error.tcp_remote
                     self.pause_acquisition(1)
+                    self.log('CTRL', f'{error_msg}. Pausing acquisition.', 'error')
                     
             # ===================== End of TCP Remote Control ======================
 
@@ -1175,6 +1174,18 @@ class Acquisition:
         # Send signal to Main Controls that there was an error.
         self.main_controls_trigger.transmit('ERROR PAUSE')
         
+    def run_tcp_exchange(self):
+        """Send the current state to the TCP server and execute the commands in its reply.
+        Return (success, error message).
+        """
+        try:
+            res = self.send_data_tcp()
+            self.process_tcp_commands(res.get('commands', []))
+        except Exception as exc:
+            # The reply is external input: whatever it causes must not end an unattended acquisition
+            return False, f'TCP remote control failed: {type(exc).__name__}: {exc}'
+        return True, ''
+
     def send_data_tcp(self):
         res = self.tcp_remote.send({
             'paused': self.pause_state != 0,
@@ -1190,8 +1201,8 @@ class Acquisition:
         for cmd in commands:
             utils.log_info('CTRL', 'Processing TCP command: ' + str(cmd['msg']))
             msg = cmd['msg']
-            args = cmd['args']
-            kwargs = cmd['kwargs']
+            args = cmd.get('args', [])
+            kwargs = cmd.get('kwargs', {})
             if msg == 'PAUSE':
                 self.pause_acquisition(*args, **kwargs)
             elif msg == 'ACTIVATE ARRAY GRID':
@@ -1224,7 +1235,7 @@ class Acquisition:
                 self.ovm.deactivate_overview(*args, **kwargs)
                 self.main_controls_trigger.transmit('DRAW VP')
             else:
-                utils.log_info('Unknown command')
+                utils.log_warning('CTRL', f'Unknown TCP command ignored: {msg}')
     
     def get_ov_dirs(self):
         overview_dirs = []

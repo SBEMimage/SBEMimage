@@ -19,11 +19,6 @@ Images store their top-left corner in SEM (d) coordinates (`SEM.get_grab_metadat
 `image_io.create_tiff_metadata`), but the stub overview stores `centre_sx_sy` (stage coordinates, centre) as its
 position (`acq_func.acquire_stub_ov`). TESCAN (`SEM_SharkSEM`) does not write the metadata. See TODO.
 
-### TCP errors other than a refused connection end the acquisition
-`run_acquisition` catches only `ConnectionRefusedError` around the TCP exchange. A reset connection, invalid JSON or
-a command without `args`/`kwargs` raises out of `run_acquisition`; `run()` logs it and resets the GUI, so the
-acquisition stops rather than pausing safely. SBEMimage also waits for a reply without a timeout.
-
 ### Unused TCP server
 `src/RemoteControlTCP.py` (SBEMimage as TCP server) is not referenced anywhere; only `TCPRemote` (client) is used.
 
@@ -39,11 +34,7 @@ Nothing.
 
 ESSENTIAL
 
-- [ ] **TCP errors pause instead of stopping** - in `Acquisition.run_acquisition`, catch `OSError` (covers refused,
-      reset and timed-out connections) and `ValueError` (invalid JSON) around `send_data_tcp`/`process_tcp_commands`,
-      log them and `pause_acquisition(1)`, as for a refused connection. In `process_tcp_commands`, read
-      `cmd.get('args', [])` / `cmd.get('kwargs', {})` and log an unknown or failing command instead of raising.
-      Optionally a `tcp_timeout` setting in `[acq]` passed to `socket.settimeout` in `TCPRemote.send`.
+None.
 
 MINOR
 
