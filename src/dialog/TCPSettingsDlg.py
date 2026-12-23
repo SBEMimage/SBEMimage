@@ -6,7 +6,7 @@ import utils
 
 
 class TCPSettingsDlg(QDialog):
-    """Specify the host and port for TCP requests during acquisition.
+    """Specify the host, port and timeout for TCP requests during acquisition.
     Currently only used for remote control through the Napari SBEMViewer plugin.
     """
 
@@ -20,6 +20,7 @@ class TCPSettingsDlg(QDialog):
         self.setFixedSize(self.size())
         self.lineEdit_host.setText(self.tcp_remote.host)
         self.spinBox_port.setValue(self.tcp_remote.port)
+        self.spinBox_timeout.setValue(self.tcp_remote.timeout)
         self.pushButton_testConnection.clicked.connect(self._on_test_connection)
         self.show()
 
@@ -31,4 +32,5 @@ class TCPSettingsDlg(QDialog):
     def accept(self):
         self.tcp_remote.host = self.lineEdit_host.text()
         self.tcp_remote.port = self.spinBox_port.value()
+        self.tcp_remote.timeout = self.spinBox_timeout.value()
         super().accept()
