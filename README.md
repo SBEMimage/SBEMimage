@@ -1,5 +1,10 @@
 # SBEMimage
 
+[![tests](https://github.com/SBEMimage/SBEMimage/actions/workflows/python-app.yml/badge.svg?branch=master&event=push)](https://github.com/SBEMimage/SBEMimage/actions/workflows/python-app.yml)
+[![Release](https://img.shields.io/github/v/release/SBEMimage/SBEMimage?color=green)](https://github.com/SBEMimage/SBEMimage/releases/latest)
+[![License MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/SBEMimage/SBEMimage/blob/master/LICENSE)
+[![Python 3.10 - 3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org)
+
 *SBEMimage* is a free and open-source acquisition software for scanning electron microscopy with a focus on serial block-face imaging. It has been designed for complex, challenging acquisition tasks, such as large-scale volume imaging of biological ultrastructure. Advanced monitoring, process control, and error handling capabilities improve reliability, speed, and quality of acquisitions. Debris detection, autofocus, real-time image inspection, and various other quality control features minimize the risk of data loss. Adaptive tile selection allows for efficient imaging of large volumes of arbitrary shape. The software’s graphical user interface is optimized for remote operation with visual setup and monitoring capabilities. 
 
 *SBEMimage* is customizable and extensible, which allows for fast prototyping and permits adaptation to a wide range of SEM/SBEM systems and applications.
